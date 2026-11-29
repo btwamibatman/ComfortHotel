@@ -2,10 +2,16 @@
 const userRepository = require('../repositories/userRepository');
 const config = require('../config/env');
 
+const DUMMY_PASSWORD_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
 async function login({ username, password, roleRule }) {
   const user = await userRepository.findByUsername(username);
+  const passwordMatch = await bcrypt.compare(
+    password,
+    user ? user.password : DUMMY_PASSWORD_HASH
+  );
 
-  if (!user) {
+  if (!user || !passwordMatch) {
     return { error: { status: 401, body: { error: 'Invalid credentials' } } };
   }
 
@@ -31,11 +37,6 @@ async function login({ username, password, roleRule }) {
         },
       },
     };
-  }
-
-  const passwordMatch = await bcrypt.compare(password, user.password);
-  if (!passwordMatch) {
-    return { error: { status: 401, body: { error: 'Invalid credentials' } } };
   }
 
   return {
